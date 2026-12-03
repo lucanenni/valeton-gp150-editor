@@ -112,7 +112,7 @@
     morphEl.append(row, row2);
     const box = resultBox(morphEl, "Morph");
     async function update() {
-      showError(""); await ready;
+      await ready;   // runs on its own as the library fills: it must not clear an error Randomize or Write just showed
       tOut.textContent = `${t.value}%`;
       const na = parseInt(a.value, 10), nb = parseInt(b.value, 10);
       const A = na >= 1 && na <= 200 ? L.get(na - 1) : null, B = nb >= 1 && nb <= 200 ? L.get(nb - 1) : null;

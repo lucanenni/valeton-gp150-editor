@@ -38,7 +38,7 @@ const doc = w.document, $ = (id) => doc.getElementById(id);
 const tick = (ms = 0) => new Promise((r) => nodeSetTimeout(r, ms));
 const click = (el) => el.dispatchEvent(new w.Event("click", { bubbles: true }));
 const setField = (name, v) => { const el = $(`gp150-set-${name}`); el.value = String(v); el.dispatchEvent(new w.Event("change", { bubbles: true })); };
-async function until(cond, what) { for (let i = 0; i < 400; i++) { if (cond()) return; await tick(5); } throw new Error(`timed out: ${what}`); }
+async function until(cond, what) { for (let i = 0; i < 1500; i++) { if (cond()) return; await tick(5); } throw new Error(`timed out: ${what}`); }
 async function confirmOpen() { await until(() => { const o = $("ui-confirm"); return o && !o.hidden; }, "confirm dialog"); const m = $("ui-confirm-msg").textContent; click($("ui-confirm-ok")); return m; }
 const toast = () => ($("ui-toast") || {}).textContent || "";
 

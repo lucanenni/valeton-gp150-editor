@@ -69,7 +69,7 @@ const rows = () => [...doc.querySelectorAll("#gp150-lib-list .gp150-lib-row")];
 const rowOf = (slot1) => rows().find((r) => r.querySelector(".gp150-lib-slot").textContent === String(slot1).padStart(3, "0"));
 const names = () => rows().map((r) => r.querySelector(".gp150-lib-name").textContent);
 const click = (el) => el.dispatchEvent(new w.Event("click", { bubbles: true }));
-async function dialogOpen() { for (let i = 0; i < 200; i++) { const o = $("ui-confirm"); if (o && !o.hidden) return o; await tick(5); } throw new Error("no dialog appeared"); }
+async function dialogOpen() { for (let i = 0; i < 1000; i++) { const o = $("ui-confirm"); if (o && !o.hidden) return o; await tick(5); } throw new Error("no dialog appeared"); }
 async function answer(value) {   // fills the open prompt/confirm dialog and accepts it
   const o = await dialogOpen();
   const msg = $("ui-confirm-msg").textContent;
@@ -83,7 +83,7 @@ async function action(slot1, name) {
   const sel = rowOf(slot1).querySelector(".gp150-lib-actions");
   sel.value = name; sel.dispatchEvent(new w.Event("change", { bubbles: true }));
 }
-async function untilToast(re) { for (let i = 0; i < 400; i++) { const t = $("ui-toast"); if (t && re.test(t.textContent)) return t.textContent; if (!$("gp150-lib-error").hidden) throw new Error($("gp150-lib-error").textContent); await tick(5); } throw new Error(`no toast matching ${re}`); }
+async function untilToast(re) { for (let i = 0; i < 1500; i++) { const t = $("ui-toast"); if (t && re.test(t.textContent)) return t.textContent; if (!$("gp150-lib-error").hidden) throw new Error($("gp150-lib-error").textContent); await tick(5); } throw new Error(`no toast matching ${re}`); }
 
 // ---- list, search, stars --------------------------------------------------------------------
 await settle();

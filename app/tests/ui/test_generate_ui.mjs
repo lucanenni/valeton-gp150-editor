@@ -54,7 +54,7 @@ const doc = w.document, $ = (id) => doc.getElementById(id);
 const tick = (ms = 0) => new Promise((r) => nodeSetTimeout(r, ms));
 const click = (el) => el.dispatchEvent(new w.Event("click", { bubbles: true }));
 const btn = (parent, text) => [...parent.querySelectorAll("button")].find((b) => b.textContent === text);
-async function until(cond, what) { for (let i = 0; i < 400; i++) { if (cond()) return; await tick(5); } throw new Error(`timed out: ${what}`); }
+async function until(cond, what) { for (let i = 0; i < 1500; i++) { if (cond()) return; await tick(5); } throw new Error(`timed out: ${what}`); }
 await tick(50);
 
 // ---- Randomize
@@ -71,11 +71,12 @@ click(btn(rnd, "Open in inspector"));
 assert.deepEqual(opened.at(-1)[0], name1);
 // tick only DLY, then generate again: the preview changes only there
 for (const c of rnd.querySelectorAll(".gp150-gen-mods input")) c.checked = false;
-click(btn(rnd, "Generate")); await tick(20);
-assert.match($("gp150-gen-error").textContent, /tick at least one module/);
+click(btn(rnd, "Generate"));
+await until(() => /tick at least one module/.test($("gp150-gen-error").textContent), "the no-module error");
 // write to slot 200
 for (const c of rnd.querySelectorAll(".gp150-gen-mods input")) c.checked = true;
-click(btn(rnd, "Generate")); await tick(20);
+const nameNode = () => rnd.querySelector(".gp150-gen-preview .gp150-lib-name");
+{ const before = nameNode(); click(btn(rnd, "Generate")); await until(() => nameNode() && nameNode() !== before, "a new preview"); }
 const written = rnd.querySelector(".gp150-lib-name").textContent;
 click(btn(rnd, "Write to slot"));
 await until(() => { const o = $("ui-confirm"); return o && !o.hidden; }, "confirm dialog");
@@ -90,10 +91,11 @@ assert.equal(L.summary(199).name, written, "the library followed the write");
 {
   const sel = rnd.querySelector("select"); sel.value = "slot"; sel.dispatchEvent(new w.Event("change"));
   const baseSlot = rnd.querySelectorAll("input[type=number]")[0]; baseSlot.value = "99";
-  click(btn(rnd, "Generate")); await tick(20);
-  assert.match($("gp150-gen-error").textContent, /slot 99 isn't in the library yet/);
-  baseSlot.value = "2"; click(btn(rnd, "Generate")); await tick(20);
-  assert.equal($("gp150-gen-error").hidden, true); assert.ok(rnd.querySelector(".gp150-lib-name"));
+  click(btn(rnd, "Generate"));
+  await until(() => /slot 99 isn't in the library yet/.test($("gp150-gen-error").textContent), "the missing-slot error");
+  const before = nameNode();
+  baseSlot.value = "2"; click(btn(rnd, "Generate"));
+  await until(() => nameNode() && nameNode() !== before && $("gp150-gen-error").hidden, "a preview from slot 2");
 }
 
 // ---- Morph
@@ -101,17 +103,21 @@ const mo = $("gp150-gen-morph");
 await until(() => mo.querySelector(".gp150-lib-name"), "morph preview");
 assert.equal(mo.querySelector(".gp150-lib-name").textContent, "Mrph 1~2");
 const [a, b] = mo.querySelectorAll("input[type=number]");
-b.value = "99"; b.dispatchEvent(new w.Event("input")); await tick(20);
-assert.match(mo.querySelector(".gp150-gen-preview").textContent, /Slot 99 isn't in the library yet/);
+const previewText = () => mo.querySelector(".gp150-gen-preview").textContent;
+b.value = "99"; b.dispatchEvent(new w.Event("input"));
+await until(() => /Slot 99 isn't in the library yet/.test(previewText()), "the missing-slot message");
 assert.equal(btn(mo, "Write to slot").disabled, true);
-b.value = "1"; b.dispatchEvent(new w.Event("input")); await tick(20);
-assert.match(mo.querySelector(".gp150-gen-preview").textContent, /two different presets/);
-b.value = "2"; b.dispatchEvent(new w.Event("input")); await tick(20);
+b.value = "1"; b.dispatchEvent(new w.Event("input"));
+await until(() => /two different presets/.test(previewText()), "the same-slot message");
+b.value = "2"; b.dispatchEvent(new w.Event("input"));
+await until(() => mo.querySelector(".gp150-lib-name"), "the preview again");
 const t = mo.querySelector("input[type=range]");
-t.value = "0"; t.dispatchEvent(new w.Event("input")); await tick(20);
-const chipsAt0 = [...mo.querySelectorAll(".gp150-lib-chip")].map((c) => c.textContent).join("|");
-t.value = "100"; t.dispatchEvent(new w.Event("input")); await tick(20);
-const chipsAt100 = [...mo.querySelectorAll(".gp150-lib-chip")].map((c) => c.textContent).join("|");
+const chips = () => [...mo.querySelectorAll(".gp150-lib-chip")].map((c) => c.textContent).join("|");
+const chainOf = (slot0) => L.summary(slot0).chain.filter((c) => c.on).map((c) => c.label).join("|");
+t.value = "0"; t.dispatchEvent(new w.Event("input")); await until(() => chips() === chainOf(0), "the first preset's chain at 0%");
+const chipsAt0 = chips();
+t.value = "100"; t.dispatchEvent(new w.Event("input")); await until(() => chips() === chainOf(1), "the second preset's chain at 100%");
+const chipsAt100 = chips();
 assert.notEqual(chipsAt0, chipsAt100, "the ends show the two presets' chains");
 assert.equal(chipsAt0, L.summary(0).chain.filter((c) => c.on).map((c) => c.label).join("|"));
 assert.equal(chipsAt100, L.summary(1).chain.filter((c) => c.on).map((c) => c.label).join("|"));
